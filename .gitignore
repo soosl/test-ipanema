@@ -1,0 +1,42 @@
+# Dependencies and build output
+/node_modules/
+/.next/
+/out/
+/build/
+/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# SQLite database, WAL, shared memory and backups
+/data/
+/backups/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+
+# Test output and logs
+/coverage/
+/playwright-report/
+/test-results/
+*.log
+
+# Local tools
+.DS_Store
+.idea/
+.vscode/
+.vercel/
+
+# Local assignment and delivery archive
+/PROMPT.md
+/ipanema-source.zip
