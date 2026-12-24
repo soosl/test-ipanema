@@ -138,7 +138,7 @@ export function Details({ purpose, user, error }: { purpose: Purpose; user?: Per
     {field("phone")}
     <div>
       {field("code")}
-      <p className="hint">Тестовый код <b>0000</b>. SMS не отправляется.</p>
+      <p className="hint">Тестовый код <b>0000</b>. SMS не отправляется. Используйте вымышленные данные.</p>
     </div>
     {(!error?.field || !(error.field in fields)) && <Issue error={error}/>}
   </>;
