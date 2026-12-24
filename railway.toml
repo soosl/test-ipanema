@@ -1,0 +1,7 @@
+[build]
+builder = "RAILPACK"
+buildCommand = "npm run build"
+
+[deploy]
+startCommand = "sh scripts/railway-start.sh"
+healthcheckPath = "/"
