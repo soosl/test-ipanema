@@ -21,16 +21,22 @@ test("rollback удаляет событие, HTTP 500 сохраняет бро
     let body = "";
     for await (const chunk of req) body += chunk;
     requests.push(body);
+    if (requests.length === 3) return;
     if (requests.length === 1) {
       res.writeHead(500).end();
       return;
     }
-    const response = await POST(new Request("http://localhost/api/webhook", {
-      method: req.method, headers: { "Content-Type": req.headers["content-type"] || "" }, body,
-    }));
+    const response = await POST(
+      new Request("http://localhost/api/webhook", {
+        method: req.method,
+        headers: { "Content-Type": req.headers["content-type"] || "" },
+        body,
+      }),
+    );
     res.writeHead(response.status).end();
   });
   t.after(() => {
+    server.closeAllConnections();
     server.close();
     db.close();
     rmSync(dir, { recursive: true, force: true });
@@ -51,7 +57,9 @@ test("rollback удаляет событие, HTTP 500 сохраняет бро
   const booking = { bookingId: 1, calendarId: 1, clientId: 1, start: "2031-01-01T10:00:00.000Z" };
   function insert() {
     db.exec("BEGIN IMMEDIATE");
-    db.prepare("INSERT INTO bookings(id, admin_id, client_id, start) VALUES(1, 1, 1, ?)").run(booking.start);
+    db.prepare("INSERT INTO bookings(id, admin_id, client_id, start) VALUES(1, 1, 1, ?)").run(
+      booking.start,
+    );
     return enqueue(db, booking);
   }
   insert();
@@ -62,21 +70,40 @@ test("rollback удаляет событие, HTTP 500 сохраняет бро
   assert.equal(await deliver(db, eventId), false);
   assert.equal(db.prepare("SELECT id FROM bookings").get()?.id, 1);
   const result = db.prepare("SELECT status, attempts, last_error FROM outbox WHERE event_id = ?");
-  assert.deepEqual({ ...result.get(eventId) }, { status: "failed", attempts: 1, last_error: "HTTP 500" });
+  assert.deepEqual(
+    { ...result.get(eventId) },
+    { status: "failed", attempts: 1, last_error: "HTTP 500" },
+  );
   const event = JSON.parse(requests[0]);
   assert.deepEqual(event, {
-    ...booking, eventId, type: "booking.created", durationMinutes: 60, occurredAt: event.occurredAt,
+    ...booking,
+    eventId,
+    type: "booking.created",
+    durationMinutes: 60,
+    occurredAt: event.occurredAt,
   });
-  const retry = () => promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/retry.ts"], {
-    env: { ...process.env, DB_PATH: path },
-  });
+  const retry = () =>
+    promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/retry.ts"], {
+      env: { ...process.env, DB_PATH: path },
+    });
   await retry();
   await retry();
   assert.deepEqual(requests, [requests[0], requests[0]]);
   assert.deepEqual({ ...result.get(eventId) }, { status: "sent", attempts: 2, last_error: null });
+  const start = "2031-01-01T11:00:00.000Z";
+  db.prepare("INSERT INTO bookings(id,admin_id,client_id,start) VALUES(2,1,1,?)").run(start);
+  const timeoutId = enqueue(db, { ...booking, bookingId: 2, start });
+  assert.equal(await deliver(db, timeoutId), false);
+  assert.deepEqual(
+    { ...result.get(timeoutId) },
+    { status: "failed", attempts: 1, last_error: "timeout" },
+  );
+  assert.equal(db.prepare("SELECT count(*) n FROM bookings").get()?.n, 2);
 });
 
 test("приёмник отклоняет некорректный JSON", async () => {
-  const response = await POST(new Request("http://localhost/api/webhook", { method: "POST", body: "{" }));
+  const response = await POST(
+    new Request("http://localhost/api/webhook", { method: "POST", body: "{" }),
+  );
   assert.equal(response.status, 400);
 });

@@ -1,7 +1,8 @@
 import { workerData, parentPort } from "node:worker_threads";
 import { getDb } from "../server/db";
-import { book } from "../server/calendar";
-import { transaction, RequestError } from "../server/auth";
+import { book } from "../server/bookings";
+import { transaction } from "../server/db";
+import { RequestError } from "../server/errors";
 
 if (!parentPort) throw new Error("This module runs inside a worker only");
 const channel = parentPort;

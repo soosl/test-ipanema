@@ -22,10 +22,19 @@ export function fixture() {
   async function start(webhook?: string) {
     const port = await freePort();
     const url = "http://127.0.0.1:" + port;
-    const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1"], {
-      env: { ...process.env, PORT: String(port), DB_PATH: dbPath, WEBHOOK_URL: webhook || url + "/api/webhook" },
-      stdio: "inherit"
-    });
+    const child = spawn(
+      process.execPath,
+      ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1"],
+      {
+        env: {
+          ...process.env,
+          PORT: String(port),
+          DB_PATH: dbPath,
+          WEBHOOK_URL: webhook || url + "/api/webhook",
+        },
+        stdio: "inherit",
+      },
+    );
     async function stop() {
       stops.delete(stop);
       if (child.exitCode !== null || child.signalCode) return;
@@ -35,14 +44,14 @@ export function fixture() {
     }
     stops.add(stop);
     for (let i = 0; i < 100 && child.exitCode === null; i++) {
-      if ((await fetch(url).catch(() => null))?.ok) return {url, stop};
+      if ((await fetch(url).catch(() => null))?.ok) return { url, stop };
       await delay(100);
     }
     throw Error("Production server unavailable. Run npm run build first.");
   }
   async function close() {
-    await Promise.all([...stops].map(stop => stop()));
+    await Promise.all([...stops].map((stop) => stop()));
     rmSync(dir, { recursive: true, force: true });
   }
-  return {start, close, dbPath};
+  return { start, close, dbPath };
 }

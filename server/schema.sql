@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS admins (
   phone TEXT NOT NULL UNIQUE,
   business TEXT NOT NULL DEFAULT '',
   slug TEXT UNIQUE,
+  schedule_version INTEGER NOT NULL DEFAULT 0 CHECK(schedule_version >= 0),
   mode TEXT CHECK(mode IN ('individual','group')),
   capacity INTEGER CHECK(capacity > 0),
   CHECK((slug IS NULL AND mode IS NULL AND capacity IS NULL) OR
